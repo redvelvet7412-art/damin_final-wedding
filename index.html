@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💗 다민이의 공식커플 투표</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: 'Nanum Gothic', sans-serif; background: #fffdf9; overflow: hidden; }
+.scene {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem 1.35rem; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.75s ease;
+  overflow-y: auto;
+}
+.scene.active { opacity: 1; pointer-events: all; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, #FFADC6, #B5D4F4); transition: width 0.3s; z-index: 100; }
+.scene-indicator { position: fixed; top: 12px; right: 16px; font-size: 11px; color: #ccc; z-index: 100; }
+.particle { position: fixed; pointer-events: none; font-size: 1.2rem; animation: fall linear infinite; opacity: 0; z-index: 999; }
+@keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:0} 5%{opacity:0.8} 90%{opacity:0.8} 100%{transform:translateY(100vh) rotate(400deg);opacity:0} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes heartbeat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+/* 후보 PR */
+#scene1 { background: linear-gradient(180deg, #E6F1FB, #fffdf9); }
+#scene2 { background: linear-gradient(180deg, #fff0f5, #fffdf9); }
+.pr-label { display:inline-flex; align-items:center; gap:6px; background:white; border:1px solid #f5e6ea; color:#c2185b; font-size:0.72rem; font-weight:800; padding:5px 13px; border-radius:999px; margin-bottom:1rem; box-shadow:0 4px 18px rgba(255,173,198,0.15); letter-spacing:1px; }
+.live-dot { width:7px; height:7px; border-radius:50%; background:#c2185b; animation:blink 1s infinite; }
+.pr-card { width:min(94vw, 520px); background:white; border-radius:26px; border:2px solid #f5e6ea; padding:1.35rem 1.25rem; box-shadow:0 8px 30px rgba(0,0,0,0.05); }
+.pr-card.guk { border-color:#B5D4F4; box-shadow:0 8px 30px rgba(181,212,244,0.35); }
+.pr-card.kang { border-color:#f1dbe5; }
+.pr-title { font-family:'Nanum Myeongjo', serif; font-size:1.75rem; color:#3a3a3a; line-height:1.35; margin-bottom:0.45rem; }
+.pr-name { font-size:2.3rem; font-weight:800; margin:0.5rem 0 0.2rem; }
+.pr-card.guk .pr-name { color:#185FA5; }
+.pr-card.kang .pr-name { color:#777; }
+.pr-sub { font-size:0.82rem; color:#aaa; margin-bottom:1rem; }
+.pr-score { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0.9rem 0; }
+.pr-chip { background:#f9fbff; border:1px solid #edf4fb; border-radius:15px; padding:10px 8px; font-size:0.78rem; color:#555; line-height:1.45; }
+.pr-card.kang .pr-chip { background:#fffafa; border-color:#f2e8ec; color:#777; }
+.pr-chip strong { display:block; font-size:0.86rem; margin-bottom:3px; color:#c2185b; }
+.pr-card.guk .pr-chip strong { color:#185FA5; }
+.pr-msg { margin-top:0.9rem; background:#fff9fc; border:1px dashed #ffc4d5; border-radius:18px; padding:1rem; font-size:0.88rem; line-height:1.85; color:#555; text-align:left; }
+.pr-card.guk .pr-msg { background:#f7fbff; border-color:#B5D4F4; }
+.pr-msg b { color:#c2185b; }
+.pr-card.guk .pr-msg b { color:#185FA5; }
+.next-btn { margin-top:1rem; width:min(88vw, 420px); border:none; border-radius:14px; padding:13px 16px; font-family:'Nanum Gothic',sans-serif; font-size:0.92rem; font-weight:800; cursor:pointer; color:#72243E; background:#FFADC6; box-shadow:0 4px 14px rgba(255,173,198,0.25); }
+.next-btn.blue { color:#0C447C; background:#B5D4F4; box-shadow:0 4px 14px rgba(181,212,244,0.35); }
+.small-note { font-size:0.73rem; color:#bbb; margin-top:0.7rem; line-height:1.5; }
+
+/* 투표소 */
+#scene3 { background: linear-gradient(180deg, #fff0f5, #fffdf9); }
+.vote-header { margin-bottom: 1.5rem; }
+.vote-header h1 { font-family: 'Nanum Myeongjo', serif; font-size: 1.8rem; color: #3a3a3a; margin-bottom: 6px; }
+.vote-header p { font-size: 0.82rem; color: #aaa; }
+.vote-live { display: inline-flex; align-items: center; gap: 6px; background: #fce4ec; color: #c2185b; font-size: 0.72rem; font-weight: 800; padding: 4px 12px; border-radius: 20px; margin-bottom: 1.2rem; letter-spacing: 1px; }
+.vote-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 500px; margin-bottom: 1rem; }
+.vcard { background: white; border-radius: 16px; border: 2px solid #f5e6ea; padding: 1rem; text-align: center; }
+.vcard.guk { border-color: #B5D4F4; }
+.vcard.jun { border-color: #f0f0f0; }
+.vcard-name { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+.vcard.guk .vcard-name { color: #185FA5; }
+.vcard.jun .vcard-name { color: #888; }
+.vcard-count { font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
+.vcard.guk .vcard-count { color: #378ADD; }
+.vcard.jun .vcard-count { color: #bbb; }
+.vcard-unit { font-size: 0.7rem; color: #ccc; margin-bottom: 8px; }
+.vcard-note { font-size: 0.7rem; color: #aaa; margin:-2px 0 8px; line-height:1.35; min-height:30px; }
+.vcard.guk .vcard-note { color:#3E7DB8; }
+.vcard.jun .vcard-note { color:#999; }
+.vote-btn { width: 100%; padding: 9px; border-radius: 10px; border: none; font-family: 'Nanum Gothic', sans-serif; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.vcard.guk .vote-btn { background: #B5D4F4; color: #0C447C; }
+.vcard.jun .vote-btn { background: #f0f0f0; color: #888; }
+.vcard-quote { margin-top: 7px; font-size: 0.76rem; font-weight: 700; min-height: 40px; padding: 5px 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; line-height: 1.4; }
+.vcard.guk .vcard-quote { background: #E6F1FB; color: #185FA5; }
+.vcard.jun .vcard-quote { background: #f5f5f5; color: #999; }
+.bar-wrap { width: 100%; max-width: 500px; background: white; border-radius: 12px; padding: 10px 14px; border: 1px solid #f5e6ea; margin-bottom: 1rem; }
+.bar-labels { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
+.bar-track { height: 12px; border-radius: 6px; background: #f0f0f0; overflow: hidden; }
+.bar-guk { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #85B7EB, #B5D4F4); transition: width 0.5s; }
+.bar-msg { text-align: center; font-size: 0.78rem; font-weight: 700; color: #c2185b; margin-top: 6px; min-height: 16px; }
+
+/* 결과/이후 장면 */
+#scene4 { background: linear-gradient(180deg, #E6F1FB, #fffdf9); }
+#scene4 h1 { font-family: 'Nanum Myeongjo', serif; font-size: 2rem; color: #0C447C; margin-bottom: 1rem; }
+.winner-box { background: white; border-radius: 20px; border: 3px solid #B5D4F4; padding: 1.5rem 2rem; margin: 1rem 0; }
+.winner-name { font-size: 2.5rem; font-weight: 800; color: #185FA5; margin-bottom: 6px; }
+.winner-sub { font-size: 0.85rem; color: #aaa; }
+.confetti-text { font-size: 2rem; margin: 1rem 0; }
+.next-hint { font-size: 0.78rem; color: #ccc; margin-top: 1.5rem; animation: pulse 1.5s infinite; }
+#scene5 { background: linear-gradient(180deg, #fff0f5, #fffdf9); }
+.chat-bubble-wrap { width: min(95vw, 540px); max-width: 540px; margin: 0.8rem auto; background:#f7fbff; border:1px solid #e2eefb; border-radius:22px; padding:16px 14px; min-height:455px; max-height:65vh; overflow-y:auto; box-shadow:0 6px 24px rgba(181,212,244,0.25); }
+#scene6 { background: linear-gradient(180deg, #fce4ec, #fffdf9); }
+#scene6 h1 { font-family: 'Nanum Myeongjo', serif; font-size: 1.8rem; color: #c2185b; margin-bottom: 1rem; }
+.couple-emoji { font-size: 4rem; margin: 1rem 0; animation: heartbeat 1.2s ease-in-out infinite; }
+#scene7 { background: linear-gradient(180deg, #FFF9C4, #fffdf9); }
+#scene7 h1 { font-family: 'Nanum Myeongjo', serif; font-size: 1.8rem; color: #E65100; margin-bottom: 0.8rem; }
+.ring-emoji { font-size: 4rem; margin: 1rem 0; animation: spin 3s linear infinite; }
+.propose-quote { font-size: 0.95rem; color: #555; line-height: 1.8; max-width: 410px; background: white; border-radius: 14px; padding: 1.2rem; border: 1px solid #ffe082; margin: 1rem 0; }
+.propose-quote em { color: #E65100; font-style: normal; font-weight: 700; }
+#scene8 { background: linear-gradient(180deg, #fff0f5, #fffdf9); overflow-y:auto; }
+.timer-ring { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 200; }
+.timer-ring svg { width: 44px; height: 44px; }
+.timer-ring circle { fill: none; stroke: #f5e6ea; stroke-width: 3; }
+.timer-ring .progress { stroke: #FFADC6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 1s linear; }
+.timer-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 11px; font-weight: 800; color: #c2185b; }
+@media (max-width: 380px) {
+  .scene { padding: 1.5rem 0.8rem; }
+  .pr-title { font-size:1.48rem; }
+  .pr-name { font-size:2rem; }
+  .pr-score { grid-template-columns:1fr; }
+  .vote-cards { gap:8px; }
+  .vcard { padding:0.85rem 0.65rem; }
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progress-bar" style="width:0%"></div>
+<div class="scene-indicator" id="scene-indicator"></div>
+<div id="particles"></div>
+
+<!-- SCENE 1: 국창민 PR -->
+<div class="scene active" id="scene1">
+  <div class="pr-label"><span class="live-dot"></span> 후보 PR 1번</div>
+  <div class="pr-card guk">
+    <div class="pr-title">다민이 공식 남주 후보</div>
+    <div class="pr-name">국창민</div>
+    <div class="pr-sub">오늘 데이트 예정 · 감자상 보유자 · 팔베개 유망주</div>
+    <div class="pr-score">
+      <div class="pr-chip"><strong>배려력</strong>다민이가 추워하면<br>“추워?” 하고 에어컨 끌 준비 완료</div>
+      <div class="pr-chip"><strong>이상형력</strong>다민이가 좋아하는<br>감자상 라인 합격</div>
+      <div class="pr-chip"><strong>착장 이슈</strong>슬랙스 입은 건 아쉽지만<br>그래도 다민이 이상형</div>
+      <div class="pr-chip"><strong>피지컬</strong>가시팔 아님<br>팔베개 안정감 있어 보임</div>
+    </div>
+    <div class="pr-msg">
+      <b>국창민 PR 메시지</b><br>
+      “다민아 춥냐고 먼저 물어봐주는 남자, 에어컨 끄려고 일어나는 남자,<br>
+      팔베개 했을 때 뼈가 아니라 사랑이 느껴질 것 같은 남자.<br>
+      오늘 데이트에서 이미 공식 남주 서사 시작됐습니다.”
+    </div>
+  </div>
+  <button class="next-btn blue" onclick="goScene(2)">강ㅇ 후보 PR 보러가기 →</button>
+  <div class="small-note">※ 후보 검증 후 투표가 시작됩니다</div>
+</div>
+
+<!-- SCENE 2: 강ㅇ PR -->
+<div class="scene" id="scene2">
+  <div class="pr-label"><span class="live-dot"></span> 후보 PR 2번</div>
+  <div class="pr-card kang">
+    <div class="pr-title">아직 공개 전 미지수 후보</div>
+    <div class="pr-name">강ㅇ</div>
+    <div class="pr-sub">일요일 소개팅 예정 · 정보 부족 · 일단 후보 등록은 됨</div>
+    <div class="pr-score">
+      <div class="pr-chip"><strong>현재 상황</strong>아직 일요일에<br>만나기로 한 상태</div>
+      <div class="pr-chip"><strong>이상형력</strong>뭔가 다민이 이상형은<br>아닐 것 같은 느낌</div>
+      <div class="pr-chip"><strong>감자상 여부</strong>감자를 닮았다는<br>제보 아직 없음</div>
+      <div class="pr-chip"><strong>서사력</strong>국창민은 오늘 데이트<br>강ㅇ은 아직 예고편</div>
+    </div>
+    <div class="pr-msg">
+      <b>강ㅇ PR 메시지</b><br>
+      “아직 만나보진 않았지만 후보 등록은 해드립니다.<br>
+      다만 감자상 인증이 없고, 다민이 이상형 데이터베이스와 매칭률이 애매합니다.<br>
+      일요일까지 기다리기엔 오늘 국창민 서사가 너무 빠르게 진행 중입니다.”
+    </div>
+  </div>
+  <button class="next-btn" onclick="goScene(3)">후보 검증 끝! 투표하러 가기 🗳️</button>
+  <div class="small-note">※ 투표는 공정하고 분위기는 수상할 예정</div>
+</div>
+
+<!-- SCENE 3: 투표소 -->
+<div class="scene" id="scene3">
+  <div class="vote-live"><span class="live-dot"></span> LIVE 투표 진행 중</div>
+  <div class="vote-header">
+    <h1>⚖️ 다민이의 공식커플 투표<br>최종 선택은 누구?</h1>
+    <p>한 후보가 5표를 달성하면 자동으로 개표됩니다</p>
+  </div>
+  <div class="vote-cards">
+    <div class="vcard guk">
+      <div class="vcard-name">국창민</div>
+      <div class="vcard-count" id="guk-count">0</div>
+      <div class="vcard-unit">표</div>
+      <div class="vcard-note">오늘 데이트 예정 💙<br>감자상 공식 후보</div>
+      <button class="vote-btn" onclick="vote('guk')">국창민 지지!</button>
+      <div class="vcard-quote" id="guk-quote">눌러봐!</div>
+    </div>
+    <div class="vcard jun">
+      <div class="vcard-name">강ㅇ</div>
+      <div class="vcard-count" id="jun-count">0</div>
+      <div class="vcard-unit">표</div>
+      <div class="vcard-note">일요일 소개팅 예정<br>미지수 공식 후보</div>
+      <button class="vote-btn" onclick="vote('jun')">강ㅇ 지지</button>
+      <div class="vcard-quote" id="jun-quote">눌러봐!</div>
+    </div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-labels">
+      <span id="guk-pct" style="color:#185FA5;font-weight:700;">국창민 0%</span>
+      <span id="jun-pct" style="color:#bbb;font-weight:700;">강ㅇ 0%</span>
+    </div>
+    <div class="bar-track"><div class="bar-guk" id="bar-guk" style="width:50%"></div></div>
+    <div class="bar-msg" id="bar-msg">아직 투표 전!</div>
+  </div>
+  <div style="font-size:0.75rem;color:#ccc;margin-top:0.5rem;">한 후보가 5표를 달성하면 자동 마감 🗳️</div>
+</div>
+
+<!-- SCENE 4: 결과발표 -->
+<div class="scene" id="scene4">
+  <div style="font-size:0.82rem;color:#aaa;margin-bottom:1rem;letter-spacing:1px;">⚖️ 개표 완료</div>
+  <h1>당선자 발표!!</h1>
+  <div class="confetti-text">🎊🎉🎊</div>
+  <div class="winner-box">
+    <div style="font-size:0.78rem;color:#aaa;margin-bottom:6px;">다민이의 최종 선택으로 선출된 사람</div>
+    <div class="winner-name">국 창 민</div>
+    <div class="winner-sub" id="result-rule">최종 개표 확인 완료</div>
+  </div>
+  <div style="font-size:0.9rem;color:#555;line-height:1.85;max-width:390px;margin-top:0.5rem;background:white;border:1px solid #f2e8ec;border-radius:16px;padding:1rem;">
+    강ㅇ은 아직 감자상 인증이 없고<br>
+    김다민의 이상형 데이터베이스에도<br>
+    완벽히 들어오지 못한 관계로<br>
+    <strong style="color:#c2185b;">조용히 후보에서 물러났습니다.</strong><br><br>
+    결론: 오늘 데이트한 국창민 서사 계속 진행 💙
+  </div>
+  <div class="next-hint" style="margin-top:2rem;">잠시 후 다음 장면으로 넘어갑니다...</div>
+</div>
+
+<!-- SCENE 5: 고백 -->
+<div class="scene" id="scene5">
+  <div style="font-family:'Nanum Myeongjo',serif;font-size:1.6rem;color:#3a3a3a;margin-bottom:0.5rem;">고 백</div>
+  <div style="font-size:0.78rem;color:#aaa;margin-bottom:1.5rem;">오늘 데이트 후, 국창민의 카톡</div>
+  <div style="font-size:0.72rem;color:#aaa;margin-bottom:10px;">진짜 카톡처럼 하나씩 올라옵니다...</div>
+  <div class="chat-bubble-wrap" id="chat-wrap"></div>
+  <div class="next-hint" id="scene5-next" style="opacity:0;">잠시 후 다음 장면으로 넘어갑니다...</div>
+</div>
+
+<!-- SCENE 6: 사귐 -->
+<div class="scene" id="scene6">
+  <div style="font-family:'Nanum Myeongjo',serif;font-size:1.6rem;color:#3a3a3a;margin-bottom:0.5rem;">사 귐</div>
+  <div class="couple-emoji">💑</div>
+  <h1>공식 커플 탄생!!</h1>
+  <div style="font-size:0.9rem;color:#888;line-height:1.8;max-width:360px;margin-top:1rem;">
+    <strong style="color:#c2185b;font-size:1.1rem;">국창민 ♥ 김다민</strong><br>
+    <span style="font-size:0.82rem;color:#bbb;letter-spacing:1px;">공식커플 20260613 💗</span><br><br>
+    사귄 지 오늘로 <strong style="color:#c2185b;">D-DAY</strong>
+  </div>
+  <div style="background:white;border-radius:14px;border:1px solid #f5e6ea;padding:1rem 1.2rem;max-width:360px;margin-top:1rem;font-size:0.88rem;line-height:1.8;color:#555;">
+    “다민아<br>
+    내가 <strong style="color:#c2185b;">평생 팔베개해주고</strong><br>
+    예뻐해줄게<br>
+    <strong style="color:#c2185b;">사랑해</strong> 💗”<br>
+    <span style="font-size:0.72rem;color:#ccc;">— 국창민</span>
+  </div>
+  <div style="font-size:1.5rem;margin-top:1rem;">🎊💕🎊</div>
+  <div class="next-hint" style="margin-top:1.5rem;">잠시 후 다음 장면으로 넘어갑니다...</div>
+</div>
+
+<!-- SCENE 7: 청혼 -->
+<div class="scene" id="scene7">
+  <div style="font-family:'Nanum Myeongjo',serif;font-size:1.6rem;color:#3a3a3a;margin-bottom:0.5rem;">청 혼</div>
+  <div class="ring-emoji">💍</div>
+  <h1>국창민의 프러포즈</h1>
+  <div class="propose-quote">
+    “다민아,<br><br>
+    처음에는 미팅에서 만났지만<br>
+    너에 대한 <em>마음이 점점 커졌어.</em><br>
+    이젠 <em>너밖에 없어.</em><br><br>
+    나랑 <em>결혼해줄래?</em> 💍”<br><br>
+    <span style="font-size:0.8rem;color:#bbb;">— 무릎 꿇고 반지 꺼내며</span>
+  </div>
+  <div style="font-size:0.9rem;color:#c2185b;font-weight:700;margin-top:0.5rem;">
+    다민이의 대답: <span style="font-size:1.2rem;">응!!!! 💗</span>
+  </div>
+  <div class="next-hint" style="margin-top:1.5rem;">잠시 후 신부님께 안내장이 도착합니다...</div>
+</div>
+
+<!-- SCENE 8: 신부 초대 -->
+<div class="scene" id="scene8">
+  <div style="font-size:0.78rem;color:#aaa;letter-spacing:2px;margin-bottom:1rem;">💌 BRIDE INVITATION</div>
+  <div style="font-family:'Nanum Myeongjo',serif;font-size:1.55rem;color:#3a3a3a;line-height:1.8;margin-bottom:1.1rem;">
+    국창민 · 김다민의<br>결혼식에
+  </div>
+  <div style="font-size:3.2rem;margin-bottom:1.1rem;animation:heartbeat 1.2s ease-in-out infinite;">💍</div>
+  <div style="background:white;border-radius:22px;border:2px solid #FFADC6;padding:1.8rem 1.5rem;max-width:430px;width:min(92vw,430px);box-shadow:0 6px 24px rgba(255,173,198,0.22);font-size:0.92rem;line-height:2;color:#555;">
+    <div style="font-family:'Nanum Myeongjo',serif;font-size:1.15rem;color:#c2185b;margin-bottom:0.8rem;">
+      신부 김다민님을 초대합니다!
+    </div>
+    이걸 보는 순간부터<br>
+    신부 김다민은 신랑 국창민에게<br>
+    <strong style="color:#c2185b;font-size:1.05rem;">당장 달려가세요!</strong><br><br>
+    국창민이 팔베개랑 사랑을 준비해두고<br>
+    김다민만 기다리고 있습니다 💗<br><br>
+    <strong style="color:#c2185b;">늦지 않게 오세요 🥹</strong>
+  </div>
+  <div style="font-size:1.6rem;margin-top:1rem;">🏃‍♀️💨💕</div>
+  <div class="next-hint" style="margin-top:1rem;">끝! 이제 국창민에게 달려가기 💗</div>
+</div>
+
+<div class="timer-ring" id="timer-ring" style="display:none">
+  <svg viewBox="0 0 44 44">
+    <circle cx="22" cy="22" r="18"/>
+    <circle class="progress" id="timer-progress" cx="22" cy="22" r="18" stroke-dasharray="113" stroke-dashoffset="0"/>
+  </svg>
+  <div class="timer-text" id="timer-text">5</div>
+</div>
+
+<script>
+let data = { guk: 0, jun: 0 };
+let gukIdx = 0;
+let junIdx = 0;
+let currentScene = 1;
+let timerInterval = null;
+let chatTimer = null;
+let scene5AutoStarted = false;
+
+const GUK = [
+  '에어컨 끄는 남자 합격',
+  '감자상은 못 참지',
+  '오늘 데이트 서사 미쳤다',
+  '팔베개 안정감 예상됨',
+  '다민이 이상형에 가까움',
+  '국창민 분위기 좋다',
+  '가시팔 아니라 가산점',
+  '다민아 눈 떠라',
+  '이건 공식 남주다',
+  '창민오빠 고백해'
+];
+const JUN = [
+  '일요일 예고편 대기중',
+  '아직 정보 부족',
+  '감자상 인증 필요',
+  '강ㅇ 캠프 추격 중',
+  '만나봐야 알긴 함',
+  '하지만 오늘 데이트가 강함',
+  '미지수 후보 등장',
+  '아직 판단 보류'
+];
+
+const CHAT_MSGS = [
+  { who: 'system', text: '2026년 6월 13일 토요일' },
+  { who: 'guk', time: '오후 9:47', text: '다민아' },
+  { who: 'guk', time: '오후 9:47', text: '오늘 데이트하고 나서 계속 생각났어' },
+  { who: 'guk', time: '오후 9:48', text: '나 진지하게 할 말 있어' },
+  { who: 'guk', time: '오후 9:48', text: '내가 다른 남자처럼 울리지 않고 잘해줄게' },
+  { who: 'guk', time: '오후 9:49', text: '너 하나만 귀여워해주고' },
+  { who: 'guk', time: '오후 9:49', text: '팔베개도 해줄게 🥺' },
+  { who: 'guk', time: '오후 9:50', text: '다민아 나랑 사귀어줄 수 있어?' },
+  { who: 'read', text: '읽음 오후 9:50' },
+  { who: 'typing', text: '' },
+  { who: 'damin', time: '오후 9:51', text: '창민오빠' },
+  { who: 'damin', time: '오후 9:51', text: '나도 오늘 계속 오빠 생각났어' },
+  { who: 'damin', time: '오후 9:52', text: '사랑해 💗' },
+  { who: 'read', text: '✓✓ 읽음' }
+];
+
+function renderVote() {
+  document.getElementById('guk-count').textContent = data.guk;
+  document.getElementById('jun-count').textContent = data.jun;
+  const total = data.guk + data.jun;
+  const gPct = total ? Math.round(data.guk / total * 100) : 50;
+  const jPct = total ? 100 - gPct : 50;
+  document.getElementById('guk-pct').textContent = `국창민 ${total ? gPct : 0}%`;
+  document.getElementById('jun-pct').textContent = `강ㅇ ${total ? jPct : 0}%`;
+  document.getElementById('bar-guk').style.width = gPct + '%';
+  const diff = data.guk - data.jun;
+  document.getElementById('bar-msg').textContent =
+    total === 0 ? '아직 투표 전!' :
+    diff > 0 ? `국창민 +${diff}표 앞서는 중!! 🔵` :
+    diff < 0 ? `강ㅇ +${Math.abs(diff)}표 앞서는 중... 🤔` :
+    '팽팽하다!!';
+}
+
+function vote(who) {
+  data[who]++;
+  if (who === 'guk') {
+    document.getElementById('guk-quote').textContent = GUK[gukIdx % GUK.length];
+    gukIdx++;
+  } else {
+    document.getElementById('jun-quote').textContent = JUN[junIdx % JUN.length];
+    junIdx++;
+  }
+  renderVote();
+  if (data.guk >= 5 || data.jun >= 5) {
+    setTimeout(() => goScene(4), 700);
+  }
+}
+
+function goScene(n) {
+  clearInterval(timerInterval);
+  if (chatTimer) clearInterval(chatTimer);
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('scene' + n);
+  if (!target) return;
+  target.classList.add('active');
+  currentScene = n;
+  updateProgress(n);
+
+  if (n === 1 || n === 2 || n === 3 || n === 5 || n === 8) {
+    document.getElementById('timer-ring').style.display = 'none';
+  }
+  if (n === 3) {
+    renderVote();
+  }
+  if (n === 4) {
+    spawnParticles(['🎊','🎉','✨','🎈','💙']);
+    startTimer(8, () => goScene(5));
+  } else if (n === 5) {
+    setTimeout(startChat, 500);
+  } else if (n === 6) {
+    spawnParticles(['💗','💕','💑','🌸','💗']);
+    startTimer(8, () => goScene(7));
+  } else if (n === 7) {
+    spawnParticles(['💍','✨','💗','🌟','💍']);
+    startTimer(8, () => goScene(8));
+  } else if (n === 8) {
+    spawnParticles(['🌸','💌','💍','💕','✨']);
+  }
+}
+
+function updateProgress(n) {
+  const pct = ((n - 1) / 7) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  const labels = ['', '국창민 PR', '강ㅇ PR', '투표 진행', '결과 발표', '고백', '공식커플', '청혼', '신부 초대'];
+  document.getElementById('scene-indicator').textContent = `${n}/8 ${labels[n]}`;
+}
+
+function startTimer(sec, cb) {
+  const ring = document.getElementById('timer-ring');
+  const prog = document.getElementById('timer-progress');
+  const txt = document.getElementById('timer-text');
+  const r = 18;
+  const circ = 2 * Math.PI * r;
+  ring.style.display = 'block';
+  let remaining = sec;
+  prog.style.strokeDashoffset = 0;
+  txt.textContent = remaining;
+  timerInterval = setInterval(() => {
+    remaining--;
+    txt.textContent = remaining;
+    prog.style.strokeDashoffset = circ * (1 - remaining / sec);
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      ring.style.display = 'none';
+      cb();
+    }
+  }, 1000);
+}
+
+function spawnParticles(emojis) {
+  const wrap = document.getElementById('particles');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('span');
+    p.className = 'particle';
+    p.textContent = emojis[i % emojis.length];
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (3 + Math.random() * 4) + 's';
+    p.style.animationDelay = (Math.random() * 2) + 's';
+    p.style.fontSize = (0.9 + Math.random() * 0.8) + 'rem';
+    wrap.appendChild(p);
+  }
+}
+
+function startChat() {
+  scene5AutoStarted = false;
+  const wrap = document.getElementById('chat-wrap');
+  const next = document.getElementById('scene5-next');
+  if (!wrap || !next) return;
+  wrap.innerHTML = '';
+  next.style.opacity = '0';
+  let chatIdx = 0;
+  chatTimer = setInterval(() => {
+    if (chatIdx >= CHAT_MSGS.length) {
+      clearInterval(chatTimer);
+      setTimeout(() => {
+        next.style.opacity = '1';
+        if (!scene5AutoStarted) {
+          scene5AutoStarted = true;
+          startTimer(4, () => goScene(6));
+        }
+      }, 600);
+      return;
+    }
+    showChatMessage(CHAT_MSGS[chatIdx]);
+    chatIdx++;
+  }, 900);
+}
+
+function showChatMessage(msg) {
+  const wrap = document.getElementById('chat-wrap');
+  const div = document.createElement('div');
+  div.style.opacity = '0';
+  div.style.transform = 'translateY(8px)';
+  div.style.transition = 'all 0.35s ease';
+
+  if (msg.who === 'system') {
+    div.style.textAlign = 'center';
+    div.style.fontSize = '0.68rem';
+    div.style.color = '#9fb4c8';
+    div.style.padding = '4px 0 10px';
+    div.textContent = msg.text;
+  } else if (msg.who === 'read') {
+    div.style.textAlign = msg.text.includes('✓✓') ? 'left' : 'right';
+    div.style.fontSize = '0.68rem';
+    div.style.color = '#ccc';
+    div.style.padding = '2px 4px';
+    div.textContent = msg.text;
+  } else if (msg.who === 'typing') {
+    div.style.textAlign = 'right';
+    div.innerHTML = '<div style="display:inline-block;background:#f0f0f0;border-radius:14px;padding:8px 14px;font-size:1rem;letter-spacing:4px;color:#bbb;">···</div>';
+  } else {
+    const isGuk = msg.who === 'guk';
+    div.style.marginBottom = '2px';
+    div.innerHTML = `
+      <div style="font-size:0.68rem;color:#bbb;margin-bottom:2px;${isGuk ? '' : 'text-align:right;'}">${msg.time}</div>
+      <div style="display:flex;justify-content:${isGuk ? 'flex-start' : 'flex-end'};">
+        <div style="max-width:88%;padding:10px 13px;border-radius:${isGuk ? '14px 14px 14px 2px' : '14px 14px 2px 14px'};background:${isGuk ? '#B5D4F4' : '#FFADC6'};color:${isGuk ? '#0C447C' : '#72243E'};font-size:0.88rem;line-height:1.6;">${msg.text}</div>
+      </div>`;
+  }
+  wrap.appendChild(div);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    div.style.opacity = '1';
+    div.style.transform = 'translateY(0)';
+  }));
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+goScene(1);
+renderVote();
+</script>
+</body>
+</html>
